@@ -1,23 +1,24 @@
 from datetime import date, datetime
-from typing import List, Optional
+from http import HTTPStatus
+from typing import Annotated, List, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
-app = FastAPI(title="API de Lista de Tarefas (To-Do)")
+app = FastAPI(title='API de Lista de Tarefas (To-Do)')
 
 
 # jeito que os dados chegam quando alguém cria uma tarefa
 class TarefaCreate(BaseModel):
     titulo: str
-    descricao: str = ""
+    descricao: str = ''
     tags: List[str] = []
 
 
 # jeito que os dados chegam quando alguém atualiza uma tarefa
 class TarefaUpdate(BaseModel):
     titulo: str
-    descricao: str = ""
+    descricao: str = ''
     concluida: bool = False
     tags: List[str] = []
 
@@ -47,9 +48,9 @@ def encontrar_tarefa(tarefa_id: int) -> Optional[Tarefa]:
     return None
 
 
-@app.post("/tarefas", response_model=Tarefa, status_code=201)
+@app.post('/tarefas', response_model=Tarefa, status_code=HTTPStatus.CREATED)
 def criar_tarefa(dados: TarefaCreate):
-    global proximo_id
+    global proximo_id  # noqa: PLW0603 - o "banco" é uma variável global
     agora = datetime.now()
 
     # monta a tarefa completa, já com id e datas preenchidos sozinha
@@ -67,72 +68,91 @@ def criar_tarefa(dados: TarefaCreate):
     return nova_tarefa
 
 
-@app.get("/tarefas")
-def listar_tarefas(
-    concluida: Optional[bool] = None,
-    tag: Optional[str] = None,
-    titulo: Optional[str] = None,
-    data_inicio: Optional[date] = None,
-    data_fim: Optional[date] = None,
-    ordenar_por: str = "id",
-    ordem: str = "asc",
-    pagina: int = 1,
-    limite: int = 10,
-):
+# parâmetros de busca de GET /tarefas, reunidos num modelo só
+class FiltroTarefa(BaseModel):
+    concluida: Optional[bool] = None
+    tag: Optional[str] = None
+    titulo: Optional[str] = None
+    data_inicio: Optional[date] = None
+    data_fim: Optional[date] = None
+    ordenar_por: str = 'id'
+    ordem: str = 'asc'
+    pagina: int = 1
+    limite: int = 10
+
+
+@app.get('/tarefas')
+def listar_tarefas(filtro: Annotated[FiltroTarefa, Query()]):
     # passo 1: filtro. vai olhando tarefa por tarefa e pulando (continue)
     # quem não passa em algum filtro pedido
     resultado = []
     for tarefa in tarefas:
-        if concluida is not None and tarefa.concluida != concluida:
+        if (
+            filtro.concluida is not None
+            and tarefa.concluida != filtro.concluida
+        ):
             continue
-        if tag is not None and tag not in tarefa.tags:
+        if filtro.tag is not None and filtro.tag not in tarefa.tags:
             continue
-        if titulo is not None and titulo.lower() not in tarefa.titulo.lower():
+        if (
+            filtro.titulo is not None
+            and filtro.titulo.lower() not in tarefa.titulo.lower()
+        ):
             continue
-        if data_inicio is not None and tarefa.data_criacao.date() < data_inicio:
+        if (
+            filtro.data_inicio is not None
+            and tarefa.data_criacao.date() < filtro.data_inicio
+        ):
             continue
-        if data_fim is not None and tarefa.data_criacao.date() > data_fim:
+        if (
+            filtro.data_fim is not None
+            and tarefa.data_criacao.date() > filtro.data_fim
+        ):
             continue
         resultado.append(tarefa)
 
     # passo 2: ordenação. escolhe por qual campo ordenar
-    decrescente = ordem == "desc"
-    if ordenar_por == "titulo":
+    decrescente = filtro.ordem == 'desc'
+    if filtro.ordenar_por == 'titulo':
         resultado.sort(key=lambda t: t.titulo.lower(), reverse=decrescente)
-    elif ordenar_por == "data_criacao":
+    elif filtro.ordenar_por == 'data_criacao':
         resultado.sort(key=lambda t: t.data_criacao, reverse=decrescente)
-    elif ordenar_por == "data_atualizacao":
+    elif filtro.ordenar_por == 'data_atualizacao':
         resultado.sort(key=lambda t: t.data_atualizacao, reverse=decrescente)
     else:
         resultado.sort(key=lambda t: t.id, reverse=decrescente)
 
     # passo 3: paginação. corta só o pedaço da página pedida
     total = len(resultado)
-    inicio = (pagina - 1) * limite
-    fim = inicio + limite
+    inicio = (filtro.pagina - 1) * filtro.limite
+    fim = inicio + filtro.limite
 
     return {
-        "pagina": pagina,
-        "limite": limite,
-        "total": total,
-        "tarefas": resultado[inicio:fim],
+        'pagina': filtro.pagina,
+        'limite': filtro.limite,
+        'total': total,
+        'tarefas': resultado[inicio:fim],
     }
 
 
-@app.get("/tarefas/{tarefa_id}", response_model=Tarefa)
+@app.get('/tarefas/{tarefa_id}', response_model=Tarefa)
 def obter_tarefa(tarefa_id: int):
     tarefa = encontrar_tarefa(tarefa_id)
     if tarefa is None:
         # não achou -> devolve erro 404, avisando que não existe
-        raise HTTPException(status_code=404, detail="Tarefa não encontrada")
+        raise HTTPException(
+            status_code=HTTPStatus.NOT_FOUND, detail='Tarefa não encontrada'
+        )
     return tarefa
 
 
-@app.put("/tarefas/{tarefa_id}", response_model=Tarefa)
+@app.put('/tarefas/{tarefa_id}', response_model=Tarefa)
 def atualizar_tarefa(tarefa_id: int, dados: TarefaUpdate):
     tarefa = encontrar_tarefa(tarefa_id)
     if tarefa is None:
-        raise HTTPException(status_code=404, detail="Tarefa não encontrada")
+        raise HTTPException(
+            status_code=HTTPStatus.NOT_FOUND, detail='Tarefa não encontrada'
+        )
 
     # troca os campos e atualiza a data, o resto (id, data_criacao) fica igual
     tarefa.titulo = dados.titulo
@@ -143,9 +163,11 @@ def atualizar_tarefa(tarefa_id: int, dados: TarefaUpdate):
     return tarefa
 
 
-@app.delete("/tarefas/{tarefa_id}", status_code=204)
+@app.delete('/tarefas/{tarefa_id}', status_code=HTTPStatus.NO_CONTENT)
 def excluir_tarefa(tarefa_id: int):
     tarefa = encontrar_tarefa(tarefa_id)
     if tarefa is None:
-        raise HTTPException(status_code=404, detail="Tarefa não encontrada")
+        raise HTTPException(
+            status_code=HTTPStatus.NOT_FOUND, detail='Tarefa não encontrada'
+        )
     tarefas.remove(tarefa)

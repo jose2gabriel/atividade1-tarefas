@@ -49,14 +49,16 @@ Todos podem ser combinados na mesma requisição.
 Com o [uv](https://docs.astral.sh/uv/):
 
 ```bash
-uv run pytest
+uv run task test
 ```
 
-Ou, com o ambiente virtual ativado:
+O `task test` roda o Ruff (lint), depois o Pytest com cobertura, e gera o relatório em `htmlcov/index.html`. Outras tarefas: `task lint`, `task format` e `task run`; `uv run task --list` mostra todas.
+
+Sem o uv, com o ambiente virtual ativado:
 
 ```bash
-pip install -r requirements.txt pytest httpx2
-pytest
+pip install -r requirements.txt pytest pytest-cov httpx2 ruff taskipy
+task test
 ```
 
 Os testes ficam em `tests/` e usam o `TestClient` do FastAPI, então não é preciso iniciar o servidor.
