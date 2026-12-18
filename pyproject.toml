@@ -32,9 +32,9 @@ addopts = ['-p', 'no:warnings']
 lint = 'ruff check'
 pre_format = 'ruff check --fix'
 format = 'ruff format'
-run = 'fastapi dev main.py'
+run = 'fastapi dev app/main.py'
 pre_test = 'task lint'
-test = 'pytest -s -x --cov=main -vv'
+test = 'pytest -s -x --cov=app -vv'
 post_test = 'coverage html'
 
 [dependency-groups]

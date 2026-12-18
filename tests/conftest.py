@@ -5,12 +5,16 @@ from http import HTTPStatus
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
 
-import main
+from app.database import Base, criar_engine, get_session
+from app.main import app
+from app.services import tarefas as service
 
 
 class RelogioFalso:
-    """Substitui o `datetime` usado em main.py, para o teste controlar a hora.
+    """Substitui a função `agora` do service, para o teste controlar a hora.
 
     Sem isso, duas tarefas criadas em sequência teriam datas quase iguais
     e os testes de ordenação e de data_atualizacao dependeriam da sorte
@@ -30,24 +34,41 @@ class RelogioFalso:
         self.agora += timedelta(minutes=minutos)
 
 
-@pytest.fixture(autouse=True)
-def banco_limpo(monkeypatch):
-    """Cada teste começa sem tarefas e com o contador de ids em 1."""
-    monkeypatch.setattr(main, 'tarefas', [])
-    monkeypatch.setattr(main, 'proximo_id', 1)
+@pytest.fixture
+def engine():
+    """Banco SQLite só na memória, novo a cada teste.
+
+    Assim os testes nunca tocam no arquivo tarefas.db.
+    """
+    engine = criar_engine(
+        'sqlite://',
+        connect_args={'check_same_thread': False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    yield engine
+    engine.dispose()
 
 
 @pytest.fixture
 def relogio(monkeypatch):
     relogio = RelogioFalso()
-    monkeypatch.setattr(main, 'datetime', relogio)
+    monkeypatch.setattr(service, 'agora', relogio.now)
     return relogio
 
 
 @pytest.fixture
-def client():
-    with TestClient(main.app) as cliente:
-        yield cliente
+def client(engine):
+    """TestClient com a sessão da API trocada pela do banco de teste."""
+
+    def get_session_teste():
+        with Session(engine) as session:
+            yield session
+
+    app.dependency_overrides[get_session] = get_session_teste
+    # sem "with": o startup criaria as tabelas no banco de verdade
+    yield TestClient(app)
+    app.dependency_overrides.clear()
 
 
 @pytest.fixture

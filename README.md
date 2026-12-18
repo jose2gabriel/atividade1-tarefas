@@ -13,7 +13,7 @@ source venv/bin/activate
 pip install -r requirements.txt
 
 # 3. Rodar o servidor
-uvicorn main:app --reload
+uvicorn app.main:app --reload
 ```
 
 A API sobe em `http://127.0.0.1:8000`.
