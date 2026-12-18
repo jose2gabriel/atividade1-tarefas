@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Caderno de tarefas</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/static/style.css">
+  </head>
+  <body>
+    <header class="topo">
+      <h1>Caderno de tarefas</h1>
+      <a href="/docs">Documentação da API</a>
+    </header>
+
+    <main>
+      <form id="formulario" class="formulario">
+        <h2 id="form-titulo">Nova tarefa</h2>
+        <label for="titulo">Título</label>
+        <input id="titulo" required autocomplete="off">
+        <label for="descricao">Descrição</label>
+        <textarea id="descricao" rows="4"></textarea>
+        <label for="tags">Tags</label>
+        <input id="tags" autocomplete="off" aria-describedby="ajuda-tags">
+        <p id="ajuda-tags" class="ajuda">Separe por vírgula: python, estudo</p>
+        <div class="acoes-form">
+          <button id="enviar" class="principal">Criar tarefa</button>
+          <button id="cancelar" type="button" hidden>Cancelar</button>
+        </div>
+      </form>
+
+      <section class="folha" aria-label="Tarefas">
+        <form id="filtros" class="filtros">
+          <fieldset>
+            <legend class="so-leitor">Situação</legend>
+            <label><input type="radio" name="concluida" value="" checked><span>Todas</span></label>
+            <label><input type="radio" name="concluida" value="false"><span>Pendentes</span></label>
+            <label><input type="radio" name="concluida" value="true"><span>Concluídas</span></label>
+          </fieldset>
+          <div class="campo">
+            <label for="busca">Buscar no título</label>
+            <input id="busca" type="search">
+          </div>
+          <div class="campo">
+            <label for="ordenacao">Ordenar por</label>
+            <select id="ordenacao">
+              <option value="data_criacao desc">Mais novas</option>
+              <option value="data_criacao asc">Mais antigas</option>
+              <option value="data_atualizacao desc">Alteradas há pouco</option>
+              <option value="titulo asc">Título, de A a Z</option>
+              <option value="titulo desc">Título, de Z a A</option>
+            </select>
+          </div>
+        </form>
+
+        <p id="aviso" class="aviso" role="alert" hidden></p>
+        <p class="resumo">
+          <span id="resumo" role="status"></span>
+          <button id="limpar-tag" type="button" hidden></button>
+        </p>
+        <ul id="lista" class="lista"></ul>
+        <nav id="paginas" class="paginas" aria-label="Páginas" hidden>
+          <button id="anterior" type="button">Anterior</button>
+          <span id="pagina-atual"></span>
+          <button id="proxima" type="button">Próxima</button>
+        </nav>
+      </section>
+    </main>
+    <script src="/static/app.js" type="module"></script>
+  </body>
+</html>

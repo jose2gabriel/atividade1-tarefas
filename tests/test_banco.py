@@ -91,3 +91,14 @@ def test_id_maior_que_o_banco_aceita_retorna_422(client):
     resposta = client.get(f'/tarefas/{2**63}')
 
     assert resposta.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
+
+def test_pagina_inicial_e_seus_arquivos_sao_servidos(client):
+    pagina = client.get('/')
+
+    assert pagina.status_code == HTTPStatus.OK
+    assert 'Caderno de tarefas' in pagina.text
+    for arquivo in ('style.css', 'app.js'):
+        assert f'/static/{arquivo}' in pagina.text
+        resposta = client.get(f'/static/{arquivo}')
+        assert resposta.status_code == HTTPStatus.OK
