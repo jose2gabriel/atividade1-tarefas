@@ -1,6 +1,6 @@
 # API de Lista de Tarefas (To-Do)
 
-API REST feita com **FastAPI** para gerenciar uma lista de tarefas: criar, listar, consultar, atualizar e excluir, com filtros, ordenação e paginação.
+API REST feita com **FastAPI** para gerenciar uma lista de tarefas: criar, listar, consultar, atualizar e excluir, com filtros, ordenação e paginação. Os dados ficam em um banco **SQLite** (via SQLAlchemy), e uma página web usa a API.
 
 ## Como rodar
 
@@ -16,11 +16,31 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-A API sobe em `http://127.0.0.1:8000`.
+Abra `http://127.0.0.1:8000` para usar a página web. A API fica em `http://127.0.0.1:8000/tarefas`.
 
 Documentação interativa automática (gerada pelo FastAPI):
 - Swagger UI: http://127.0.0.1:8000/docs
 - Redoc: http://127.0.0.1:8000/redoc
+
+## Estrutura
+
+```
+app/
+├── main.py          # cria a aplicação e inclui as rotas
+├── database.py      # conexão com o banco e sessão de cada requisição
+├── routers/         # rotas: endereço, método, entrada e saída
+├── controllers/     # chama o service e transforma erros em respostas HTTP
+├── services/        # regras de negócio: filtros, ordenação, datas
+├── models/          # tabelas do banco: tarefas e tags_tarefa
+├── schemas/         # formatos de entrada e saída (Pydantic)
+└── static/          # página web (HTML, CSS e JavaScript)
+tests/
+├── conftest.py      # fixtures
+├── test_banco.py    # testes do banco e da página
+└── test_tarefas.py  # testes da API
+```
+
+Caminho de uma requisição: `router → controller → service → database`.
 
 ## Endpoints
 
@@ -40,7 +60,7 @@ Documentação interativa automática (gerada pelo FastAPI):
 - `data_inicio` e `data_fim` (AAAA-MM-DD)
 - `ordenar_por` (`id`, `titulo`, `data_criacao`, `data_atualizacao`)
 - `ordem` (`asc` ou `desc`)
-- `pagina` e `limite` (paginação)
+- `pagina` (a partir de 1) e `limite` (de 1 a 100)
 
 Todos podem ser combinados na mesma requisição.
 
@@ -63,6 +83,10 @@ task test
 
 Os testes ficam em `tests/` e usam o `TestClient` do FastAPI, então não é preciso iniciar o servidor.
 
-## Observação
+## Banco de dados
 
-Os dados ficam guardados em memória (uma variável do programa). Isso significa que, ao reiniciar o servidor, a lista de tarefas volta a ficar vazia. Não usa banco de dados — é suficiente para o objetivo da atividade.
+O arquivo `tarefas.db` é criado sozinho na primeira vez que o servidor inicia, na pasta de onde ele foi iniciado. Para começar do zero, pare o servidor e apague esse arquivo.
+
+São duas tabelas, em relacionamento 1:N: `tarefas` e `tags_tarefa` (cada tag aponta para a sua tarefa; excluir a tarefa exclui as tags).
+
+Para usar outro arquivo, defina a variável `DATABASE_URL`, por exemplo `sqlite:///outro.db`. Os testes usam um banco em memória e nunca tocam no `tarefas.db`.
