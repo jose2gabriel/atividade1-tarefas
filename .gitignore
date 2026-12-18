@@ -6,3 +6,5 @@ venv/
 .env
 htmlcov/
 .coverage
+*.db
+.ruff_cache/
